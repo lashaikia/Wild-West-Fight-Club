@@ -1,0 +1,522 @@
+import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { 
+  AppDataState, 
+  Fighter, 
+  Fight, 
+  Bet, 
+  Visitor, 
+  RuleItem, 
+  AppSettings, 
+  ActiveTab, 
+  WinType,
+  FightStatus
+} from '../types';
+import { getInitialData, defaultSettings } from '../data/initialData';
+import { sounds } from '../components/SoundEffects';
+
+const STORAGE_KEY = 'RDR2_RP_RANCH_FIGHT_MANAGER_DATA_V3';
+
+export interface FightBettingSummary {
+  fightId: number;
+  fighterA: Fighter | undefined;
+  fighterB: Fighter | undefined;
+  totalA: number;
+  totalB: number;
+  totalBank: number;
+  commission: number;
+  payoutPool: number;
+  ratioAtoB: number; // e.g., 2.5 means A has 2.5x money of B
+  ratioBtoA: number;
+  maxRatio: number;
+  status: 'normal' | 'warning' | 'critical';
+  overloadedFighterId: string | null;
+  overloadedFighterName: string | null;
+  underloadedFighterName: string | null;
+}
+
+interface AppContextType {
+  state: AppDataState;
+  activeTab: ActiveTab;
+  setActiveTab: (tab: ActiveTab) => void;
+  
+  // Fighter actions
+  addFighter: (fighter: Omit<Fighter, 'id' | 'fights' | 'wins' | 'losses' | 'knockouts' | 'currentStreak' | 'winRate'>) => void;
+  updateFighter: (id: string, updates: Partial<Fighter>) => void;
+  deleteFighter: (id: string) => void;
+
+  // Fight Card actions
+  updateFightPair: (fightId: number, fighterAId: string, fighterBId: string) => void;
+  updateFightStatus: (fightId: number, status: FightStatus) => void;
+  finishFight: (fightId: number, winnerId: string, winType: WinType, notes?: string) => void;
+
+  // Betting actions
+  placeBet: (fightId: number, bettorName: string, fighterId: string, amount: number) => { success: boolean; message: string };
+  deleteBet: (betId: string) => void;
+
+  // Visitor actions
+  addVisitor: (visitor: Omit<Visitor, 'id'>) => void;
+  updateVisitor: (id: string, updates: Partial<Visitor>) => void;
+  deleteVisitor: (id: string) => void;
+  toggleVisitorCheckIn: (id: string) => void;
+
+  // Rules actions
+  addRule: (category: RuleItem['category'], text: string) => void;
+  updateRule: (id: string, text: string) => void;
+  deleteRule: (id: string) => void;
+
+  // Settings & System
+  updateSettings: (newSettings: Partial<AppSettings>) => void;
+  exportDataJSON: () => void;
+  importDataJSON: (jsonString: string) => boolean;
+  resetToDefaultData: () => void;
+
+  // Computed Summaries
+  getFightBettingSummary: (fightId: number) => FightBettingSummary;
+  totalBetsAmount: number;
+  totalCommissionAmount: number;
+  totalVisitorsCount: number;
+  territoryOverflowAlert: boolean;
+  activeRiskAlertsCount: number;
+}
+
+const AppContext = createContext<AppContextType | undefined>(undefined);
+
+export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
+  const [activeTab, setActiveTab] = useState<ActiveTab>('dashboard');
+  const [state, setState] = useState<AppDataState>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && parsed.fighters && parsed.fights) {
+          return parsed;
+        }
+      }
+    } catch {
+      // fallback
+    }
+    return getInitialData();
+  });
+
+  // Auto-save to localStorage
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (err) {
+      console.error('Failed to save state to localStorage:', err);
+    }
+  }, [state]);
+
+  // Sound helper wrapper
+  const playSfx = (type: 'bell' | 'coin' | 'click' | 'warning') => {
+    if (!state.settings.soundEnabled) return;
+    if (type === 'bell') sounds.playBellSound(true);
+    if (type === 'coin') sounds.playCoinSound(true);
+    if (type === 'click') sounds.playClickSound(true);
+    if (type === 'warning') sounds.playWarningSound(true);
+  };
+
+  // --- Fighter Actions ---
+  const addFighter: AppContextType['addFighter'] = (f) => {
+    const newFighter: Fighter = {
+      ...f,
+      id: 'f_' + Date.now(),
+      fights: 0,
+      wins: 0,
+      losses: 0,
+      knockouts: 0,
+      currentStreak: 0,
+      winRate: 0,
+    };
+    setState((prev) => ({ ...prev, fighters: [...prev.fighters, newFighter] }));
+    playSfx('click');
+  };
+
+  const updateFighter = (id: string, updates: Partial<Fighter>) => {
+    setState((prev) => {
+      const updated = prev.fighters.map((f) => {
+        if (f.id === id) {
+          const merged = { ...f, ...updates };
+          const winRate = merged.fights > 0 ? Number(((merged.wins / merged.fights) * 100).toFixed(1)) : 0;
+          return { ...merged, winRate };
+        }
+        return f;
+      });
+      return { ...prev, fighters: updated };
+    });
+    playSfx('click');
+  };
+
+  const deleteFighter = (id: string) => {
+    setState((prev) => ({
+      ...prev,
+      fighters: prev.fighters.filter((f) => f.id !== id),
+    }));
+    playSfx('click');
+  };
+
+  // --- Fight Card Actions ---
+  const updateFightPair = (fightId: number, fighterAId: string, fighterBId: string) => {
+    setState((prev) => ({
+      ...prev,
+      fights: prev.fights.map((f) => (f.id === fightId ? { ...f, fighterAId, fighterBId } : f)),
+    }));
+    playSfx('click');
+  };
+
+  const updateFightStatus = (fightId: number, status: FightStatus) => {
+    setState((prev) => ({
+      ...prev,
+      fights: prev.fights.map((f) => (f.id === fightId ? { ...f, status } : f)),
+    }));
+    if (status === 'locked') {
+      playSfx('bell');
+    } else {
+      playSfx('click');
+    }
+  };
+
+  const finishFight = (fightId: number, winnerId: string, winType: WinType, notes?: string) => {
+    const fight = state.fights.find((f) => f.id === fightId);
+    if (!fight) return;
+
+    const loserId = fight.fighterAId === winnerId ? fight.fighterBId : fight.fighterAId;
+
+    setState((prev) => {
+      // Update fight
+      const updatedFights = prev.fights.map((f) =>
+        f.id === fightId
+          ? {
+              ...f,
+              status: 'finished' as FightStatus,
+              winnerId,
+              winType,
+              notes,
+              finishedAt: new Date().toLocaleTimeString('ka-GE', { hour: '2-digit', minute: '2-digit' }),
+            }
+          : f
+      );
+
+      // Update Fighter Stats
+      const updatedFighters = prev.fighters.map((f) => {
+        if (f.id === winnerId) {
+          const fights = f.fights + 1;
+          const wins = f.wins + 1;
+          const knockouts = winType === 'KO' || winType === 'TKO' ? f.knockouts + 1 : f.knockouts;
+          const currentStreak = f.currentStreak + 1;
+          const winRate = Number(((wins / fights) * 100).toFixed(1));
+          return { ...f, fights, wins, knockouts, currentStreak, winRate };
+        }
+        if (f.id === loserId) {
+          const fights = f.fights + 1;
+          const losses = f.losses + 1;
+          const currentStreak = 0;
+          const winRate = Number(((f.wins / fights) * 100).toFixed(1));
+          return { ...f, fights, losses, currentStreak, winRate };
+        }
+        return f;
+      });
+
+      return { ...prev, fights: updatedFights, fighters: updatedFighters };
+    });
+
+    playSfx('bell');
+  };
+
+  // --- Betting Actions ---
+  const getFightBettingSummary = (fightId: number): FightBettingSummary => {
+    const fight = state.fights.find((f) => f.id === fightId);
+    const fighterA = state.fighters.find((f) => f.id === fight?.fighterAId);
+    const fighterB = state.fighters.find((f) => f.id === fight?.fighterBId);
+
+    const fightBets = state.bets.filter((b) => b.fightId === fightId);
+    const totalA = fightBets.filter((b) => b.fighterId === fighterA?.id).reduce((sum, b) => sum + b.amount, 0);
+    const totalB = fightBets.filter((b) => b.fighterId === fighterB?.id).reduce((sum, b) => sum + b.amount, 0);
+
+    const totalBank = totalA + totalB;
+    const commission = (totalBank * state.settings.commissionPercent) / 100;
+    const payoutPool = totalBank - commission;
+
+    // Ratios
+    let ratioAtoB = 1;
+    let ratioBtoA = 1;
+
+    if (totalA > 0 && totalB > 0) {
+      ratioAtoB = totalA / totalB;
+      ratioBtoA = totalB / totalA;
+    } else if (totalA > 0 && totalB === 0) {
+      ratioAtoB = 99; // Arbitrary high ratio when no bets on B
+    } else if (totalB > 0 && totalA === 0) {
+      ratioBtoA = 99;
+    }
+
+    const maxRatio = Math.max(ratioAtoB, ratioBtoA);
+
+    let status: 'normal' | 'warning' | 'critical' = 'normal';
+    let overloadedFighterId: string | null = null;
+    let overloadedFighterName: string | null = null;
+    let underloadedFighterName: string | null = null;
+
+    // First 3 bets are free of risk restrictions
+    if (totalBank > 0 && fightBets.length > 3) {
+      if (maxRatio >= state.settings.criticalRatio) {
+        status = 'critical';
+        if (ratioAtoB >= ratioBtoA) {
+          overloadedFighterId = fighterA?.id || null;
+          overloadedFighterName = fighterA ? `${fighterA.firstName} ${fighterA.lastName}` : null;
+          underloadedFighterName = fighterB ? `${fighterB.firstName} ${fighterB.lastName}` : null;
+        } else {
+          overloadedFighterId = fighterB?.id || null;
+          overloadedFighterName = fighterB ? `${fighterB.firstName} ${fighterB.lastName}` : null;
+          underloadedFighterName = fighterA ? `${fighterA.firstName} ${fighterA.lastName}` : null;
+        }
+      } else if (maxRatio >= state.settings.warningRatio) {
+        status = 'warning';
+        if (ratioAtoB >= ratioBtoA) {
+          overloadedFighterId = fighterA?.id || null;
+          overloadedFighterName = fighterA ? `${fighterA.firstName} ${fighterA.lastName}` : null;
+          underloadedFighterName = fighterB ? `${fighterB.firstName} ${fighterB.lastName}` : null;
+        } else {
+          overloadedFighterId = fighterB?.id || null;
+          overloadedFighterName = fighterB ? `${fighterB.firstName} ${fighterB.lastName}` : null;
+          underloadedFighterName = fighterA ? `${fighterA.firstName} ${fighterA.lastName}` : null;
+        }
+      }
+    }
+
+    return {
+      fightId,
+      fighterA,
+      fighterB,
+      totalA,
+      totalB,
+      totalBank,
+      commission,
+      payoutPool,
+      ratioAtoB: Number(ratioAtoB.toFixed(2)),
+      ratioBtoA: Number(ratioBtoA.toFixed(2)),
+      maxRatio: Number(maxRatio.toFixed(2)),
+      status,
+      overloadedFighterId,
+      overloadedFighterName,
+      underloadedFighterName,
+    };
+  };
+
+  const placeBet = (fightId: number, bettorName: string, fighterId: string, amount: number) => {
+    const fight = state.fights.find((f) => f.id === fightId);
+
+    if (!fight) return { success: false, message: 'ბრძოლა ვერ მოიძებნა.' };
+    if (fight.status !== 'scheduled') {
+      return { success: false, message: 'ბრძოლა უკვე დაიწყო ან დასრულდა, ფსონების მიღება დახურულია!' };
+    }
+    if (amount < state.settings.minBet) {
+      return { success: false, message: `მინიმალური ფსონის ოდენობა არის $${state.settings.minBet}.` };
+    }
+
+    // Risk Check
+    const summary = getFightBettingSummary(fightId);
+    if (summary.status === 'critical' && summary.overloadedFighterId === fighterId) {
+      playSfx('warning');
+      return {
+        success: false,
+        message: `კრიტიკული დისბალანსი! (${summary.maxRatio}:1). ამ მებრძოლზე (${summary.overloadedFighterName}) ფსონები დროებით დაბლოკილია! გთხოვთ განათავსოთ ფსონი ${summary.underloadedFighterName}-ზე.`,
+      };
+    }
+
+    const newBet: Bet = {
+      id: 'bet_' + Date.now(),
+      fightId,
+      bettorName: bettorName.trim() || 'ანონიმი ბეთორი',
+      fighterId,
+      amount,
+      timestamp: new Date().toLocaleTimeString('ka-GE', { hour: '2-digit', minute: '2-digit' }),
+    };
+
+    setState((prev) => ({ ...prev, bets: [...prev.bets, newBet] }));
+    playSfx('coin');
+    return { success: true, message: 'ფსონი წარმატებით დარეგისტრირდა!' };
+  };
+
+  const deleteBet = (betId: string) => {
+    setState((prev) => ({
+      ...prev,
+      bets: prev.bets.filter((b) => b.id !== betId),
+    }));
+    playSfx('click');
+  };
+
+  // --- Visitor Actions ---
+  const addVisitor = (v: Omit<Visitor, 'id'>) => {
+    const newVisitor: Visitor = {
+      ...v,
+      id: 'v_' + Date.now(),
+    };
+    setState((prev) => ({ ...prev, visitors: [...prev.visitors, newVisitor] }));
+    playSfx('click');
+  };
+
+  const updateVisitor = (id: string, updates: Partial<Visitor>) => {
+    setState((prev) => ({
+      ...prev,
+      visitors: prev.visitors.map((v) => (v.id === id ? { ...v, ...updates } : v)),
+    }));
+    playSfx('click');
+  };
+
+  const deleteVisitor = (id: string) => {
+    setState((prev) => ({
+      ...prev,
+      visitors: prev.visitors.filter((v) => v.id !== id),
+    }));
+    playSfx('click');
+  };
+
+  const toggleVisitorCheckIn = (id: string) => {
+    setState((prev) => ({
+      ...prev,
+      visitors: prev.visitors.map((v) => (v.id === id ? { ...v, checkedIn: !v.checkedIn } : v)),
+    }));
+    playSfx('click');
+  };
+
+  // --- Rule Actions ---
+  const addRule = (category: RuleItem['category'], text: string) => {
+    if (!text.trim()) return;
+    const newRule: RuleItem = {
+      id: 'r_' + Date.now(),
+      category,
+      text: text.trim(),
+    };
+    setState((prev) => ({ ...prev, rules: [...prev.rules, newRule] }));
+    playSfx('click');
+  };
+
+  const updateRule = (id: string, text: string) => {
+    setState((prev) => ({
+      ...prev,
+      rules: prev.rules.map((r) => (r.id === id ? { ...r, text } : r)),
+    }));
+    playSfx('click');
+  };
+
+  const deleteRule = (id: string) => {
+    setState((prev) => ({
+      ...prev,
+      rules: prev.rules.filter((r) => r.id !== id),
+    }));
+    playSfx('click');
+  };
+
+  // --- Settings & Export/Import ---
+  const updateSettings = (newSettings: Partial<AppSettings>) => {
+    setState((prev) => ({
+      ...prev,
+      settings: { ...prev.settings, ...newSettings },
+    }));
+    playSfx('click');
+  };
+
+  const exportDataJSON = () => {
+    try {
+      const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(state, null, 2));
+      const downloadAnchor = document.createElement('a');
+      const filename = `RDR2_Ranch_Fight_Data_${state.eventDate || 'backup'}.json`;
+      downloadAnchor.setAttribute('href', dataStr);
+      downloadAnchor.setAttribute('download', filename);
+      document.body.appendChild(downloadAnchor);
+      downloadAnchor.click();
+      downloadAnchor.remove();
+      playSfx('coin');
+    } catch (err) {
+      console.error('Export failed:', err);
+    }
+  };
+
+  const importDataJSON = (jsonString: string): boolean => {
+    try {
+      const parsed = JSON.parse(jsonString);
+      if (parsed && Array.isArray(parsed.fighters) && Array.isArray(parsed.fights)) {
+        setState(parsed);
+        playSfx('bell');
+        return true;
+      }
+    } catch (err) {
+      console.error('Import parse error:', err);
+    }
+    return false;
+  };
+
+  const resetToDefaultData = () => {
+    const initial = getInitialData();
+    setState(initial);
+    playSfx('bell');
+  };
+
+  // --- Computed Global Metrics ---
+  const totalBetsAmount = state.bets.reduce((sum, b) => sum + b.amount, 0);
+  const totalCommissionAmount = (totalBetsAmount * state.settings.commissionPercent) / 100;
+  
+  // Territory People Count: 10 Fighters + Checked-In Visitors
+  const activeFightersCount = state.fighters.filter((f) => f.status === 'active').length;
+  const checkedInVisitorsCount = state.visitors.filter((v) => v.checkedIn).length;
+  const totalVisitorsCount = activeFightersCount + checkedInVisitorsCount;
+
+  const territoryOverflowAlert = totalVisitorsCount > state.settings.maxVisitorsCapacity;
+
+  // Active Risk Alerts Count
+  let activeRiskAlertsCount = 0;
+  if (territoryOverflowAlert) activeRiskAlertsCount++;
+
+  state.fights.forEach((f) => {
+    const summary = getFightBettingSummary(f.id);
+    if (summary.status === 'warning' || summary.status === 'critical') {
+      activeRiskAlertsCount++;
+    }
+  });
+
+  return (
+    <AppContext.Provider
+      value={{
+        state,
+        activeTab,
+        setActiveTab,
+        addFighter,
+        updateFighter,
+        deleteFighter,
+        updateFightPair,
+        updateFightStatus,
+        finishFight,
+        placeBet,
+        deleteBet,
+        addVisitor,
+        updateVisitor,
+        deleteVisitor,
+        toggleVisitorCheckIn,
+        addRule,
+        updateRule,
+        deleteRule,
+        updateSettings,
+        exportDataJSON,
+        importDataJSON,
+        resetToDefaultData,
+        getFightBettingSummary,
+        totalBetsAmount,
+        totalCommissionAmount,
+        totalVisitorsCount,
+        territoryOverflowAlert,
+        activeRiskAlertsCount,
+      }}
+    >
+      {children}
+    </AppContext.Provider>
+  );
+};
+
+export const useApp = () => {
+  const context = useContext(AppContext);
+  if (!context) {
+    throw new Error('useApp must be used within an AppProvider');
+  }
+  return context;
+};

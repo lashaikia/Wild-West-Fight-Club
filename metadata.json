@@ -1,0 +1,6 @@
+{
+  "name": "RDR2 RP Ranch Fight Manager",
+  "description": "RDR2 ველური დასავლეთის რანჩოს ორთაბრძოლების, ფსონების, მებრძოლების და სტუმრების მართვის სისტემა",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

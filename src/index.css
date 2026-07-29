@@ -1,0 +1,97 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    font-family: 'Noto Sans Georgian', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: #110d0a;
+    background-image: 
+      radial-gradient(circle at 50% 0%, rgba(139, 0, 0, 0.15) 0%, transparent 60%),
+      radial-gradient(circle at 100% 100%, rgba(197, 155, 39, 0.08) 0%, transparent 50%),
+      linear-gradient(to bottom, #16100b, #0d0906);
+    color: #e5d8c5;
+  }
+}
+
+.font-rye {
+  font-family: 'Rye', cursive, serif;
+}
+
+.font-cinzel {
+  font-family: 'Cinzel', serif;
+}
+
+.font-western {
+  font-family: 'Playfair Display', serif;
+}
+
+.font-georgian {
+  font-family: 'Noto Sans Georgian', sans-serif;
+}
+
+/* Gold Text Effect */
+.text-gold-gradient {
+  background: linear-gradient(135deg, #fff3c4 0%, #d4af37 50%, #aa7c11 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.text-crimson-gradient {
+  background: linear-gradient(135deg, #ff6b6b 0%, #b22222 60%, #5a0000 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Wood & Parchment Cards */
+.bg-wood-card {
+  background: linear-gradient(145deg, #1f1711 0%, #17110c 100%);
+  border: 1px solid #3d2b1f;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(212, 175, 55, 0.1);
+}
+
+.bg-wood-dark {
+  background: linear-gradient(180deg, #150f0a 0%, #0c0805 100%);
+  border: 1px solid #2a1d14;
+}
+
+.bg-parchment-modal {
+  background: #1d150e;
+  background-image: 
+    radial-gradient(ellipse at top left, rgba(212, 175, 55, 0.08), transparent 70%),
+    linear-gradient(to bottom, #231a12, #18110b);
+  border: 2px solid #8b6d3a;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8), inset 0 0 40px rgba(0, 0, 0, 0.6);
+}
+
+/* Western Border Styles */
+.border-western-gold {
+  border: 1px solid #c59b27;
+  outline: 1px solid rgba(197, 155, 39, 0.3);
+  outline-offset: 3px;
+}
+
+.border-western-crimson {
+  border: 1px solid #8b0000;
+  outline: 1px solid rgba(139, 0, 0, 0.3);
+  outline-offset: 3px;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #110c08;
+  border-left: 1px solid #281a10;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #3d2b1f;
+  border-radius: 4px;
+  border: 1px solid #5a3e2b;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #8b6d3a;
+}
