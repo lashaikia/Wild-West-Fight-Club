@@ -13,8 +13,7 @@ import {
 } from '../types';
 import { getInitialData, defaultSettings } from '../data/initialData';
 import { sounds } from '../components/SoundEffects';
-
-const STORAGE_KEY = 'RDR2_RP_RANCH_FIGHT_MANAGER_DATA_V3';
+import { supabase } from '../lib/supabase';
 
 export interface FightBettingSummary {
   fightId: number;
@@ -83,29 +82,81 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [activeTab, setActiveTab] = useState<ActiveTab>('dashboard');
-  const [state, setState] = useState<AppDataState>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed && parsed.fighters && parsed.fights) {
-          return parsed;
-        }
-      }
-    } catch {
-      // fallback
-    }
-    return getInitialData();
-  });
+  const [state, setState] = useState<AppDataState>(() => getInitialData());
 
-  // Auto-save to localStorage
+  // Auto-save state backup/sync to Supabase app_data table
   useEffect(() => {
+    if (!supabase) return;
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      supabase.from('app_data').upsert({ id: 1, data: state, state: state }).then();
     } catch (err) {
-      console.error('Failed to save state to localStorage:', err);
+      console.error('Failed to sync state to Supabase app_data:', err);
     }
   }, [state]);
+
+  // Read all data from Supabase on mount
+  useEffect(() => {
+    async function fetchFromSupabase() {
+      if (!supabase) return;
+      try {
+        const [
+          fightersRes,
+          fightsRes,
+          betsRes,
+          visitorsRes,
+          rulesRes,
+          settingsRes,
+          appDataRes
+        ] = await Promise.all([
+          supabase.from('fighters').select('*'),
+          supabase.from('fights').select('*'),
+          supabase.from('bets').select('*'),
+          supabase.from('visitors').select('*'),
+          supabase.from('rules').select('*'),
+          supabase.from('settings').select('*'),
+          supabase.from('app_data').select('*')
+        ]);
+
+        setState((prev) => {
+          let nextState = { ...prev };
+
+          if (!appDataRes.error && appDataRes.data && appDataRes.data.length > 0) {
+            const row = appDataRes.data[0];
+            const dataObj = row.data || row.state || row;
+            if (dataObj && (dataObj.fighters || dataObj.fights)) {
+              nextState = { ...nextState, ...dataObj };
+            }
+          }
+
+          if (!fightersRes.error && fightersRes.data && fightersRes.data.length > 0) {
+            nextState.fighters = fightersRes.data;
+          }
+          if (!fightsRes.error && fightsRes.data && fightsRes.data.length > 0) {
+            nextState.fights = fightsRes.data;
+          }
+          if (!betsRes.error && betsRes.data && betsRes.data.length > 0) {
+            nextState.bets = betsRes.data;
+          }
+          if (!visitorsRes.error && visitorsRes.data && visitorsRes.data.length > 0) {
+            nextState.visitors = visitorsRes.data;
+          }
+          if (!rulesRes.error && rulesRes.data && rulesRes.data.length > 0) {
+            nextState.rules = rulesRes.data;
+          }
+          if (!settingsRes.error && settingsRes.data && settingsRes.data.length > 0) {
+            nextState.settings = { ...prev.settings, ...settingsRes.data[0] };
+          }
+
+          return nextState;
+        });
+      } catch (err) {
+        // Silently ignore if Supabase is empty or unconfigured
+        console.warn('Supabase read warning (ignored):', err);
+      }
+    }
+
+    fetchFromSupabase();
+  }, []);
 
   // Sound helper wrapper
   const playSfx = (type: 'bell' | 'coin' | 'click' | 'warning') => {
@@ -128,11 +179,17 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       currentStreak: 0,
       winRate: 0,
     };
+    if (supabase) {
+      supabase.from('fighters').upsert(newFighter).then();
+    }
     setState((prev) => ({ ...prev, fighters: [...prev.fighters, newFighter] }));
     playSfx('click');
   };
 
   const updateFighter = (id: string, updates: Partial<Fighter>) => {
+    if (supabase) {
+      supabase.from('fighters').update(updates).eq('id', id).then();
+    }
     setState((prev) => {
       const updated = prev.fighters.map((f) => {
         if (f.id === id) {
@@ -148,6 +205,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   const deleteFighter = (id: string) => {
+    if (supabase) {
+      supabase.from('fighters').delete().eq('id', id).then();
+    }
     setState((prev) => ({
       ...prev,
       fighters: prev.fighters.filter((f) => f.id !== id),
@@ -157,6 +217,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   // --- Fight Card Actions ---
   const updateFightPair = (fightId: number, fighterAId: string, fighterBId: string) => {
+    if (supabase) {
+      supabase.from('fights').update({ fighterAId, fighterBId }).eq('id', fightId).then();
+    }
     setState((prev) => ({
       ...prev,
       fights: prev.fights.map((f) => (f.id === fightId ? { ...f, fighterAId, fighterBId } : f)),
@@ -165,6 +228,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   const updateFightStatus = (fightId: number, status: FightStatus) => {
+    if (supabase) {
+      supabase.from('fights').update({ status }).eq('id', fightId).then();
+    }
     setState((prev) => ({
       ...prev,
       fights: prev.fights.map((f) => (f.id === fightId ? { ...f, status } : f)),
@@ -181,6 +247,17 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     if (!fight) return;
 
     const loserId = fight.fighterAId === winnerId ? fight.fighterBId : fight.fighterAId;
+    const finishedAt = new Date().toLocaleTimeString('ka-GE', { hour: '2-digit', minute: '2-digit' });
+
+    if (supabase) {
+      supabase.from('fights').update({
+        status: 'finished',
+        winnerId,
+        winType,
+        notes,
+        finishedAt,
+      }).eq('id', fightId).then();
+    }
 
     setState((prev) => {
       // Update fight
@@ -192,7 +269,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
               winnerId,
               winType,
               notes,
-              finishedAt: new Date().toLocaleTimeString('ka-GE', { hour: '2-digit', minute: '2-digit' }),
+              finishedAt,
             }
           : f
       );
@@ -205,14 +282,22 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           const knockouts = winType === 'KO' || winType === 'TKO' ? f.knockouts + 1 : f.knockouts;
           const currentStreak = f.currentStreak + 1;
           const winRate = Number(((wins / fights) * 100).toFixed(1));
-          return { ...f, fights, wins, knockouts, currentStreak, winRate };
+          const updatedWinner = { ...f, fights, wins, knockouts, currentStreak, winRate };
+          if (supabase) {
+            supabase.from('fighters').upsert(updatedWinner).then();
+          }
+          return updatedWinner;
         }
         if (f.id === loserId) {
           const fights = f.fights + 1;
           const losses = f.losses + 1;
           const currentStreak = 0;
           const winRate = Number(((f.wins / fights) * 100).toFixed(1));
-          return { ...f, fights, losses, currentStreak, winRate };
+          const updatedLoser = { ...f, fights, losses, currentStreak, winRate };
+          if (supabase) {
+            supabase.from('fighters').upsert(updatedLoser).then();
+          }
+          return updatedLoser;
         }
         return f;
       });
@@ -333,12 +418,19 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       timestamp: new Date().toLocaleTimeString('ka-GE', { hour: '2-digit', minute: '2-digit' }),
     };
 
+    if (supabase) {
+      supabase.from('bets').upsert(newBet).then();
+    }
+
     setState((prev) => ({ ...prev, bets: [...prev.bets, newBet] }));
     playSfx('coin');
     return { success: true, message: 'ფსონი წარმატებით დარეგისტრირდა!' };
   };
 
   const deleteBet = (betId: string) => {
+    if (supabase) {
+      supabase.from('bets').delete().eq('id', betId).then();
+    }
     setState((prev) => ({
       ...prev,
       bets: prev.bets.filter((b) => b.id !== betId),
@@ -352,11 +444,17 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       ...v,
       id: 'v_' + Date.now(),
     };
+    if (supabase) {
+      supabase.from('visitors').upsert(newVisitor).then();
+    }
     setState((prev) => ({ ...prev, visitors: [...prev.visitors, newVisitor] }));
     playSfx('click');
   };
 
   const updateVisitor = (id: string, updates: Partial<Visitor>) => {
+    if (supabase) {
+      supabase.from('visitors').update(updates).eq('id', id).then();
+    }
     setState((prev) => ({
       ...prev,
       visitors: prev.visitors.map((v) => (v.id === id ? { ...v, ...updates } : v)),
@@ -365,6 +463,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   const deleteVisitor = (id: string) => {
+    if (supabase) {
+      supabase.from('visitors').delete().eq('id', id).then();
+    }
     setState((prev) => ({
       ...prev,
       visitors: prev.visitors.filter((v) => v.id !== id),
@@ -373,6 +474,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   const toggleVisitorCheckIn = (id: string) => {
+    const visitor = state.visitors.find((v) => v.id === id);
+    if (visitor && supabase) {
+      supabase.from('visitors').update({ checkedIn: !visitor.checkedIn }).eq('id', id).then();
+    }
     setState((prev) => ({
       ...prev,
       visitors: prev.visitors.map((v) => (v.id === id ? { ...v, checkedIn: !v.checkedIn } : v)),
@@ -388,11 +493,17 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       category,
       text: text.trim(),
     };
+    if (supabase) {
+      supabase.from('rules').upsert(newRule).then();
+    }
     setState((prev) => ({ ...prev, rules: [...prev.rules, newRule] }));
     playSfx('click');
   };
 
   const updateRule = (id: string, text: string) => {
+    if (supabase) {
+      supabase.from('rules').update({ text }).eq('id', id).then();
+    }
     setState((prev) => ({
       ...prev,
       rules: prev.rules.map((r) => (r.id === id ? { ...r, text } : r)),
@@ -401,6 +512,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   const deleteRule = (id: string) => {
+    if (supabase) {
+      supabase.from('rules').delete().eq('id', id).then();
+    }
     setState((prev) => ({
       ...prev,
       rules: prev.rules.filter((r) => r.id !== id),
@@ -410,6 +524,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   // --- Settings & Export/Import ---
   const updateSettings = (newSettings: Partial<AppSettings>) => {
+    if (supabase) {
+      supabase.from('settings').upsert({ id: 1, ...state.settings, ...newSettings }).then();
+    }
     setState((prev) => ({
       ...prev,
       settings: { ...prev.settings, ...newSettings },
@@ -437,6 +554,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     try {
       const parsed = JSON.parse(jsonString);
       if (parsed && Array.isArray(parsed.fighters) && Array.isArray(parsed.fights)) {
+        if (supabase) {
+          supabase.from('app_data').upsert({ id: 1, data: parsed, state: parsed }).then();
+        }
         setState(parsed);
         playSfx('bell');
         return true;
@@ -449,6 +569,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   const resetToDefaultData = () => {
     const initial = getInitialData();
+    if (supabase) {
+      supabase.from('app_data').upsert({ id: 1, data: initial, state: initial }).then();
+    }
     setState(initial);
     playSfx('bell');
   };
