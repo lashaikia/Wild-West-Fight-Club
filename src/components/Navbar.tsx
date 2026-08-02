@@ -15,7 +15,11 @@ import {
   Download, 
   Upload, 
   AlertTriangle,
-  RefreshCw
+  RefreshCw,
+  LogIn,
+  LogOut,
+  Lock,
+  X
 } from 'lucide-react';
 
 export const Navbar: React.FC = () => {
@@ -27,11 +31,35 @@ export const Navbar: React.FC = () => {
     exportDataJSON, 
     importDataJSON, 
     resetToDefaultData,
-    activeRiskAlertsCount 
+    activeRiskAlertsCount,
+    isAdmin,
+    adminLogin,
+    adminLogout
   } = useApp();
 
   const [importStatus, setImportStatus] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [loginError, setLoginError] = useState<string | null>(null);
+  const [loginLoading, setLoginLoading] = useState(false);
+
+  const handleAdminLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoginError(null);
+    setLoginLoading(true);
+    const res = await adminLogin(email.trim(), password);
+    setLoginLoading(false);
+    if (res.error) {
+      setLoginError(res.error);
+    } else {
+      setIsLoginModalOpen(false);
+      setEmail('');
+      setPassword('');
+    }
+  };
 
   const navItems: { id: ActiveTab; label: string; icon: React.FC<{ className?: string }> }[] = [
     { id: 'dashboard', label: 'დეშბორდი', icon: LayoutDashboard },
@@ -114,15 +142,17 @@ export const Navbar: React.FC = () => {
               <span className="hidden sm:inline">ექსპორტი (JSON)</span>
             </button>
 
-            {/* Import JSON Button */}
-            <button
-              onClick={() => fileInputRef.current?.click()}
-              title="მონაცემების ატვირთვა JSON ფაილიდან (Restore)"
-              className="flex items-center gap-1.5 bg-[#281c13] hover:bg-[#3d2b1f] text-[#e5d8c5] px-2.5 py-1.5 rounded border border-[#5a3e2b] transition"
-            >
-              <Upload className="w-3.5 h-3.5 text-[#c59b27]" />
-              <span className="hidden sm:inline">იმპორტი</span>
-            </button>
+            {/* Import JSON Button (Admin Only) */}
+            {isAdmin && (
+              <button
+                onClick={() => fileInputRef.current?.click()}
+                title="მონაცემების ატვირთვა JSON ფაილიდან (Restore)"
+                className="flex items-center gap-1.5 bg-[#281c13] hover:bg-[#3d2b1f] text-[#e5d8c5] px-2.5 py-1.5 rounded border border-[#5a3e2b] transition"
+              >
+                <Upload className="w-3.5 h-3.5 text-[#c59b27]" />
+                <span className="hidden sm:inline">იმპორტი</span>
+              </button>
+            )}
 
             <input
               type="file"
@@ -132,18 +162,20 @@ export const Navbar: React.FC = () => {
               className="hidden"
             />
 
-            {/* Reset Data */}
-            <button
-              onClick={() => {
-                if (window.confirm('ნამდვილად გსურთ საწყისი მონაცემების აღდგენა? მიმდინარე მონაცემები გადაიწერება!')) {
-                  resetToDefaultData();
-                }
-              }}
-              title="საწყისი მონაცემების აღდგენა"
-              className="p-1.5 bg-[#281c13] hover:bg-[#3d2b1f] text-[#a08a70] hover:text-[#e5d8c5] rounded border border-[#3d2b1f] transition"
-            >
-              <RefreshCw className="w-3.5 h-3.5" />
-            </button>
+            {/* Reset Data (Admin Only) */}
+            {isAdmin && (
+              <button
+                onClick={() => {
+                  if (window.confirm('ნამდვილად გსურთ საწყისი მონაცემების აღდგენა? მიმდინარე მონაცემები გადაიწერება!')) {
+                    resetToDefaultData();
+                  }
+                }}
+                title="საწყისი მონაცემების აღდგენა"
+                className="p-1.5 bg-[#281c13] hover:bg-[#3d2b1f] text-[#a08a70] hover:text-[#e5d8c5] rounded border border-[#3d2b1f] transition"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+              </button>
+            )}
 
             {/* Sound Toggle */}
             <button
@@ -157,6 +189,27 @@ export const Navbar: React.FC = () => {
                 <VolumeX className="w-4 h-4 text-rose-400" />
               )}
             </button>
+
+            {/* Admin Login / Logout button */}
+            {isAdmin ? (
+              <button
+                onClick={adminLogout}
+                title="ადმინისტრატორის ანგარიშიდან გასვლა"
+                className="flex items-center gap-1.5 bg-emerald-900/40 hover:bg-emerald-900/70 text-emerald-300 px-2.5 py-1.5 rounded border border-emerald-600 transition"
+              >
+                <LogOut className="w-3.5 h-3.5 text-emerald-400" />
+                <span className="hidden sm:inline font-bold">ადმინ. გასვლა</span>
+              </button>
+            ) : (
+              <button
+                onClick={() => setIsLoginModalOpen(true)}
+                title="ადმინისტრატორის ავტორიზაცია (Login)"
+                className="flex items-center gap-1.5 bg-[#281c13] hover:bg-[#3d2b1f] text-[#ffd700] px-2.5 py-1.5 rounded border border-[#c59b27] transition shadow"
+              >
+                <LogIn className="w-3.5 h-3.5 text-[#ffd700]" />
+                <span className="hidden sm:inline font-bold">ადმინ. შესვლა</span>
+              </button>
+            )}
           </div>
         </div>
 
@@ -201,6 +254,85 @@ export const Navbar: React.FC = () => {
           })}
         </div>
       </nav>
+
+      {/* Admin Login Modal (No Signup/Register) */}
+      {isLoginModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+          <div className="bg-[#1c140e] border-2 border-[#8b6d3a] rounded-xl max-w-sm w-full p-6 shadow-2xl relative">
+            <button
+              onClick={() => {
+                setIsLoginModalOpen(false);
+                setLoginError(null);
+              }}
+              className="absolute top-4 right-4 text-[#a08a70] hover:text-white transition"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <div className="flex items-center gap-2 mb-4 text-[#ffd700]">
+              <Lock className="w-6 h-6" />
+              <h2 className="font-rye text-lg">ადმინისტრატორის ავტორიზაცია</h2>
+            </div>
+
+            <p className="text-xs text-[#b09e85] mb-5 leading-relaxed">
+              შესვლა შესაძლებელია მხოლოდ Supabase Auth-ში უკვე დარეგისტრირებული ადმინისტრატორის ანგარიშით.
+            </p>
+
+            {loginError && (
+              <div className="mb-4 p-2.5 bg-rose-950/80 border border-rose-500 rounded text-rose-300 text-xs">
+                {loginError}
+              </div>
+            )}
+
+            <form onSubmit={handleAdminLogin} className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-[#c59b27] mb-1">
+                  ელ-ფოსტა (Email)
+                </label>
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="admin@ranch.com"
+                  className="w-full px-3 py-2 bg-[#120d09] border border-[#5a3e2b] rounded text-[#e5d8c5] text-sm focus:outline-none focus:border-[#ffd700]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#c59b27] mb-1">
+                  პაროლი (Password)
+                </label>
+                <input
+                  type="password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className="w-full px-3 py-2 bg-[#120d09] border border-[#5a3e2b] rounded text-[#e5d8c5] text-sm focus:outline-none focus:border-[#ffd700]"
+                />
+              </div>
+
+              <div className="pt-2 flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIsLoginModalOpen(false)}
+                  className="px-4 py-2 bg-[#281c13] hover:bg-[#3d2b1f] text-[#a08a70] hover:text-white rounded text-xs font-semibold border border-[#5a3e2b] transition"
+                >
+                  გაუქმება
+                </button>
+                <button
+                  type="submit"
+                  disabled={loginLoading}
+                  className="px-5 py-2 bg-gradient-to-r from-[#8b0000] to-[#5a0000] hover:from-[#a00000] hover:to-[#6b0000] text-[#ffd700] rounded text-xs font-bold border border-[#c59b27] transition shadow disabled:opacity-50"
+                >
+                  {loginLoading ? 'ავტორიზაცია...' : 'შესვლა (Login)'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </header>
   );
 };

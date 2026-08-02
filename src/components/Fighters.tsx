@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 
 export const Fighters: React.FC = () => {
-  const { state, addFighter, updateFighter, deleteFighter } = useApp();
+  const { state, addFighter, updateFighter, deleteFighter, isAdmin } = useApp();
   
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
@@ -112,13 +112,15 @@ export const Fighters: React.FC = () => {
           </p>
         </div>
 
-        <button
-          onClick={handleOpenAddModal}
-          className="flex items-center gap-2 bg-gradient-to-r from-[#8b0000] to-[#5a0000] hover:from-[#a00000] hover:to-[#6a0000] text-[#ffd700] font-bold text-xs px-4 py-2.5 rounded-lg border border-[#c59b27] shadow-lg transition"
-        >
-          <Plus className="w-4 h-4" />
-          <span>ახალი მებრძოლის დამატება</span>
-        </button>
+        {isAdmin && (
+          <button
+            onClick={handleOpenAddModal}
+            className="flex items-center gap-2 bg-gradient-to-r from-[#8b0000] to-[#5a0000] hover:from-[#a00000] hover:to-[#6a0000] text-[#ffd700] font-bold text-xs px-4 py-2.5 rounded-lg border border-[#c59b27] shadow-lg transition"
+          >
+            <Plus className="w-4 h-4" />
+            <span>ახალი მებრძოლის დამატება</span>
+          </button>
+        )}
       </div>
 
       {/* Filters Bar */}
@@ -215,22 +217,24 @@ export const Fighters: React.FC = () => {
                 </div>
 
                 {/* Edit / Delete Action Buttons */}
-                <div className="flex items-center gap-1 opacity-80 group-hover:opacity-100 transition">
-                  <button
-                    onClick={() => handleOpenEditModal(f)}
-                    className="p-1.5 hover:bg-[#3d2b1f] text-[#c59b27] rounded transition"
-                    title="რედაქტირება"
-                  >
-                    <Edit2 className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    onClick={() => handleDelete(f.id, `${f.firstName} ${f.lastName}`)}
-                    className="p-1.5 hover:bg-rose-900/50 text-rose-400 rounded transition"
-                    title="წაშლა"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                </div>
+                {isAdmin && (
+                  <div className="flex items-center gap-1 opacity-80 group-hover:opacity-100 transition">
+                    <button
+                      onClick={() => handleOpenEditModal(f)}
+                      className="p-1.5 hover:bg-[#3d2b1f] text-[#c59b27] rounded transition"
+                      title="რედაქტირება"
+                    >
+                      <Edit2 className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      onClick={() => handleDelete(f.id, `${f.firstName} ${f.lastName}`)}
+                      className="p-1.5 hover:bg-rose-900/50 text-rose-400 rounded transition"
+                      title="წაშლა"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                )}
               </div>
 
               {/* Stats Box */}

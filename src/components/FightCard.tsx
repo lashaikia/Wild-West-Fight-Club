@@ -23,7 +23,8 @@ export const FightCard: React.FC = () => {
     updateFightStatus, 
     finishFight, 
     getFightBettingSummary, 
-    setActiveTab 
+    setActiveTab,
+    isAdmin
   } = useApp();
 
   // Modal State for Declare Winner

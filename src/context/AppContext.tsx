@@ -76,6 +76,9 @@ interface AppContextType {
   totalVisitorsCount: number;
   territoryOverflowAlert: boolean;
   activeRiskAlertsCount: number;
+  isAdmin: boolean;
+  adminLogin: (email: string, pass: string) => Promise<{ error?: string }>;
+  adminLogout: () => Promise<void>;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -83,6 +86,41 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [activeTab, setActiveTab] = useState<ActiveTab>('dashboard');
   const [state, setState] = useState<AppDataState>(() => getInitialData());
+  const [isAdmin, setIsAdmin] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (!supabase) return;
+
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setIsAdmin(!!session?.user);
+    });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setIsAdmin(!!session?.user);
+    });
+
+    return () => {
+      subscription.unsubscribe();
+    };
+  }, []);
+
+  const adminLogin = async (email: string, pass: string) => {
+    if (!supabase) return { error: 'Supabase არ არის კონფიგურირებული' };
+    const { error } = await supabase.auth.signInWithPassword({ email, password: pass });
+    if (error) {
+      return { error: error.message || 'ავტორიზაციის შეცდომა' };
+    }
+    setIsAdmin(true);
+    return {};
+  };
+
+  const adminLogout = async () => {
+    if (!supabase) return;
+    await supabase.auth.signOut();
+    setIsAdmin(false);
+  };
 
   // Auto-save state backup/sync to Supabase app_data table
   useEffect(() => {
@@ -94,8 +132,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
   }, [state]);
 
-  // Read all data from Supabase on mount
+  // Read all data from Supabase on mount and subscribe to realtime changes on all tables
   useEffect(() => {
+    if (!supabase) return;
+
     async function fetchFromSupabase() {
       if (!supabase) return;
       try {
@@ -147,6 +187,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
             nextState.settings = { ...prev.settings, ...settingsRes.data[0] };
           }
 
+          if (JSON.stringify(nextState) === JSON.stringify(prev)) {
+            return prev;
+          }
+
           return nextState;
         });
       } catch (err) {
@@ -156,6 +200,25 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
 
     fetchFromSupabase();
+
+    const tables = ['fighters', 'fights', 'bets', 'visitors', 'rules', 'settings', 'app_data'];
+    const channel = supabase.channel('app_realtime_sync');
+
+    tables.forEach((table) => {
+      channel.on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table },
+        () => {
+          fetchFromSupabase();
+        }
+      );
+    });
+
+    channel.subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, []);
 
   // Sound helper wrapper
@@ -629,6 +692,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         totalVisitorsCount,
         territoryOverflowAlert,
         activeRiskAlertsCount,
+        isAdmin,
+        adminLogin,
+        adminLogout,
       }}
     >
       {children}
