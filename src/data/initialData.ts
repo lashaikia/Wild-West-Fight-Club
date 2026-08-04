@@ -16,7 +16,15 @@ export const defaultSettings: AppSettings = {
 
 export const initialFighters: Fighter[] = [];
 
-export const initialFights: Fight[] = [];
+export const defaultFights: Fight[] = [
+  { id: 1, title: 'ბრძოლა #1 (Opening Fight)', fighterAId: '', fighterBId: '', status: 'scheduled' },
+  { id: 2, title: 'ბრძოლა #2 (Co-Feature)', fighterAId: '', fighterBId: '', status: 'scheduled' },
+  { id: 3, title: 'ბრძოლა #3 (Mid Card)', fighterAId: '', fighterBId: '', status: 'scheduled' },
+  { id: 4, title: 'ბრძოლა #4 (Semi Final)', fighterAId: '', fighterBId: '', status: 'scheduled' },
+  { id: 5, title: 'ბრძოლა #5 (Main Event)', fighterAId: '', fighterBId: '', status: 'scheduled' },
+];
+
+export const initialFights: Fight[] = defaultFights;
 
 export const initialBets: Bet[] = [];
 

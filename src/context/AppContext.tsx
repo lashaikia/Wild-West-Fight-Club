@@ -157,6 +157,28 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           supabase.from('app_data').select('*')
         ]);
 
+        let seededFights = false;
+        let seededRules = false;
+        let seededSettings = false;
+
+        // Auto-seed empty tables in Supabase
+        if (!fightsRes.error && fightsRes.data && fightsRes.data.length === 0) {
+          const defaultFightsList = getInitialData().fights;
+          await supabase.from('fights').upsert(defaultFightsList);
+          seededFights = true;
+        }
+
+        if (!rulesRes.error && rulesRes.data && rulesRes.data.length === 0) {
+          const defaultRulesList = getInitialData().rules;
+          await supabase.from('rules').upsert(defaultRulesList);
+          seededRules = true;
+        }
+
+        if (!settingsRes.error && settingsRes.data && settingsRes.data.length === 0) {
+          await supabase.from('settings').upsert({ id: 1, ...defaultSettings });
+          seededSettings = true;
+        }
+
         setState((prev) => {
           let nextState = { ...prev };
 
@@ -168,23 +190,30 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
             }
           }
 
-          if (!fightersRes.error && fightersRes.data && fightersRes.data.length > 0) {
+          if (!fightersRes.error && fightersRes.data) {
             nextState.fighters = fightersRes.data;
           }
-          if (!fightsRes.error && fightsRes.data && fightsRes.data.length > 0) {
-            nextState.fights = fightsRes.data;
+
+          if (!fightsRes.error && fightsRes.data) {
+            nextState.fights = seededFights ? getInitialData().fights : (fightsRes.data.length > 0 ? fightsRes.data : prev.fights);
           }
-          if (!betsRes.error && betsRes.data && betsRes.data.length > 0) {
+
+          if (!betsRes.error && betsRes.data) {
             nextState.bets = betsRes.data;
           }
-          if (!visitorsRes.error && visitorsRes.data && visitorsRes.data.length > 0) {
+
+          if (!visitorsRes.error && visitorsRes.data) {
             nextState.visitors = visitorsRes.data;
           }
-          if (!rulesRes.error && rulesRes.data && rulesRes.data.length > 0) {
-            nextState.rules = rulesRes.data;
+
+          if (!rulesRes.error && rulesRes.data) {
+            nextState.rules = seededRules ? getInitialData().rules : (rulesRes.data.length > 0 ? rulesRes.data : prev.rules);
           }
+
           if (!settingsRes.error && settingsRes.data && settingsRes.data.length > 0) {
             nextState.settings = { ...prev.settings, ...settingsRes.data[0] };
+          } else if (seededSettings) {
+            nextState.settings = defaultSettings;
           }
 
           if (JSON.stringify(nextState) === JSON.stringify(prev)) {
@@ -194,8 +223,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           return nextState;
         });
       } catch (err) {
-        // Silently ignore if Supabase is empty or unconfigured
-        console.warn('Supabase read warning (ignored):', err);
+        console.warn('Supabase read warning:', err);
       }
     }
 
@@ -616,11 +644,29 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const importDataJSON = (jsonString: string): boolean => {
     try {
       const parsed = JSON.parse(jsonString);
-      if (parsed && Array.isArray(parsed.fighters) && Array.isArray(parsed.fights)) {
+      if (parsed && typeof parsed === 'object') {
         if (supabase) {
+          if (Array.isArray(parsed.fighters)) {
+            supabase.from('fighters').upsert(parsed.fighters).then();
+          }
+          if (Array.isArray(parsed.fights)) {
+            supabase.from('fights').upsert(parsed.fights).then();
+          }
+          if (Array.isArray(parsed.bets)) {
+            supabase.from('bets').upsert(parsed.bets).then();
+          }
+          if (Array.isArray(parsed.visitors)) {
+            supabase.from('visitors').upsert(parsed.visitors).then();
+          }
+          if (Array.isArray(parsed.rules)) {
+            supabase.from('rules').upsert(parsed.rules).then();
+          }
+          if (parsed.settings) {
+            supabase.from('settings').upsert({ id: 1, ...parsed.settings }).then();
+          }
           supabase.from('app_data').upsert({ id: 1, data: parsed, state: parsed }).then();
         }
-        setState(parsed);
+        setState((prev) => ({ ...prev, ...parsed }));
         playSfx('bell');
         return true;
       }
@@ -633,7 +679,15 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const resetToDefaultData = () => {
     const initial = getInitialData();
     if (supabase) {
-      supabase.from('app_data').upsert({ id: 1, data: initial, state: initial }).then();
+      Promise.allSettled([
+        supabase.from('bets').delete().neq('id', ''),
+        supabase.from('visitors').delete().neq('id', ''),
+        supabase.from('fighters').delete().neq('id', ''),
+        supabase.from('fights').upsert(initial.fights),
+        supabase.from('rules').upsert(initial.rules),
+        supabase.from('settings').upsert({ id: 1, ...defaultSettings }),
+        supabase.from('app_data').upsert({ id: 1, data: initial, state: initial })
+      ]).then();
     }
     setState(initial);
     playSfx('bell');

@@ -1,5 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { useApp } from '../context/AppContext';
+import { SUPABASE_SQL_SCHEMA } from '../lib/supabaseSchema';
 import { 
   Settings as SettingsIcon, 
   Save, 
@@ -14,7 +15,11 @@ import {
   Calendar,
   Layers,
   FileText,
-  BellRing
+  BellRing,
+  Code,
+  Copy,
+  CheckCircle2,
+  Table
 } from 'lucide-react';
 
 export const Settings: React.FC = () => {
@@ -33,8 +38,16 @@ export const Settings: React.FC = () => {
 
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [importStatus, setImportStatus] = useState<string | null>(null);
+  const [showSqlSchema, setShowSqlSchema] = useState(false);
+  const [copiedSql, setCopiedSql] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleCopySql = () => {
+    navigator.clipboard.writeText(SUPABASE_SQL_SCHEMA);
+    setCopiedSql(true);
+    setTimeout(() => setCopiedSql(false), 3000);
+  };
 
   const handleSaveSettings = (e: React.FormEvent) => {
     e.preventDefault();
@@ -256,6 +269,108 @@ export const Settings: React.FC = () => {
           </button>
         )}
       </form>
+
+      {/* Supabase Database Migration & SQL Schema Section */}
+      <div className="bg-wood-card rounded-xl p-5 border border-[#3d2b1f] space-y-4 shadow-xl">
+        <div className="flex items-center justify-between border-b border-[#3d2b1f] pb-3 flex-wrap gap-2">
+          <h3 className="font-rye text-base text-[#ffd700] flex items-center gap-2">
+            <Database className="w-5 h-5 text-emerald-400" />
+            <span>Supabase მონაცემთა ბაზის მართვა & SQL სქემა</span>
+          </h3>
+          <span className="text-[10px] bg-emerald-950/80 text-emerald-300 border border-emerald-700/80 px-2.5 py-1 rounded-full font-bold flex items-center gap-1.5">
+            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span>რეალურ დროში სინქრონიზაცია</span>
+          </span>
+        </div>
+
+        <p className="text-xs text-[#b09e85] leading-relaxed">
+          აპლიკაცია ყველა ცვლილებას (მებრძოლები, ფაით ქარდი, ფსონები, სტუმრები, წესები და პარამეტრები) მყისიერად ინახავს Supabase PostgreSQL მონაცემთა ბაზაში. გვერდის გადატვირთვის ან სხვა მოწყობილობიდან შესვლისას მონაცემები ავტომატურად იტვირთება ბაზიდან.
+        </p>
+
+        {/* Supabase Tables Checklist */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 text-xs pt-1">
+          <div className="bg-[#110c08] p-2.5 rounded-lg border border-[#3d2b1f] flex items-center gap-2">
+            <Table className="w-3.5 h-3.5 text-[#c59b27]" />
+            <span className="font-bold text-[#e5d8c5]">fighters</span>
+            <span className="text-[10px] text-emerald-400 ml-auto font-mono">({state.fighters.length})</span>
+          </div>
+          <div className="bg-[#110c08] p-2.5 rounded-lg border border-[#3d2b1f] flex items-center gap-2">
+            <Table className="w-3.5 h-3.5 text-[#c59b27]" />
+            <span className="font-bold text-[#e5d8c5]">fights</span>
+            <span className="text-[10px] text-emerald-400 ml-auto font-mono">({state.fights.length})</span>
+          </div>
+          <div className="bg-[#110c08] p-2.5 rounded-lg border border-[#3d2b1f] flex items-center gap-2">
+            <Table className="w-3.5 h-3.5 text-[#c59b27]" />
+            <span className="font-bold text-[#e5d8c5]">bets</span>
+            <span className="text-[10px] text-emerald-400 ml-auto font-mono">({state.bets.length})</span>
+          </div>
+          <div className="bg-[#110c08] p-2.5 rounded-lg border border-[#3d2b1f] flex items-center gap-2">
+            <Table className="w-3.5 h-3.5 text-[#c59b27]" />
+            <span className="font-bold text-[#e5d8c5]">visitors</span>
+            <span className="text-[10px] text-emerald-400 ml-auto font-mono">({state.visitors.length})</span>
+          </div>
+          <div className="bg-[#110c08] p-2.5 rounded-lg border border-[#3d2b1f] flex items-center gap-2">
+            <Table className="w-3.5 h-3.5 text-[#c59b27]" />
+            <span className="font-bold text-[#e5d8c5]">rules</span>
+            <span className="text-[10px] text-emerald-400 ml-auto font-mono">({state.rules.length})</span>
+          </div>
+          <div className="bg-[#110c08] p-2.5 rounded-lg border border-[#3d2b1f] flex items-center gap-2">
+            <Table className="w-3.5 h-3.5 text-[#c59b27]" />
+            <span className="font-bold text-[#e5d8c5]">settings</span>
+            <span className="text-[10px] text-emerald-400 ml-auto font-mono">Active</span>
+          </div>
+          <div className="bg-[#110c08] p-2.5 rounded-lg border border-[#3d2b1f] flex items-center gap-2">
+            <Table className="w-3.5 h-3.5 text-[#c59b27]" />
+            <span className="font-bold text-[#e5d8c5]">app_data</span>
+            <span className="text-[10px] text-emerald-400 ml-auto font-mono">Backup</span>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3 pt-2">
+          <button
+            type="button"
+            onClick={() => setShowSqlSchema(!showSqlSchema)}
+            className="flex items-center gap-2 bg-[#281c13] hover:bg-[#3d2b1f] text-[#ffd700] px-4 py-2.5 rounded-lg border border-[#c59b27] font-bold text-xs transition"
+          >
+            <Code className="w-4 h-4 text-emerald-400" />
+            <span>{showSqlSchema ? 'SQL სქემის დამალვა' : 'Supabase SQL სქემის ნახვა / კოპირება'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleCopySql}
+            className="flex items-center gap-2 bg-[#1b271b] hover:bg-[#253825] text-emerald-400 px-4 py-2.5 rounded-lg border border-emerald-600 font-bold text-xs transition"
+          >
+            {copiedSql ? <CheckCircle2 className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4 text-emerald-400" />}
+            <span>{copiedSql ? 'SQL კოდი დაკოპირდა!' : 'SQL Schema-ს კოპირება'}</span>
+          </button>
+        </div>
+
+        {/* Expandable SQL Viewer */}
+        {showSqlSchema && (
+          <div className="mt-4 bg-[#0d0906] border border-[#3d2b1f] rounded-xl p-4 space-y-3">
+            <div className="flex items-center justify-between text-xs text-[#c59b27] font-bold">
+              <span>Supabase SQL Editor ინსტრუქცია:</span>
+              <button
+                onClick={handleCopySql}
+                className="flex items-center gap-1 text-[11px] text-emerald-400 hover:underline"
+              >
+                <Copy className="w-3.5 h-3.5" />
+                <span>კოპირება</span>
+              </button>
+            </div>
+            <ol className="text-[11px] text-[#a08a70] space-y-1 list-decimal list-inside pl-1">
+              <li>გახსენით თქვენი Supabase პროექტის დეშბორდი (<a href="https://supabase.com/dashboard" target="_blank" rel="noreferrer" className="text-emerald-400 underline">supabase.com</a>).</li>
+              <li>მარცხენა მენიუში აირჩიეთ <strong className="text-[#e5d8c5]">SQL Editor</strong>.</li>
+              <li>დააჭირეთ <strong className="text-[#e5d8c5]">New Query</strong>.</li>
+              <li>ჩასვით ქვემოთ მოცემული SQL კოდი და დააჭირეთ <strong className="text-emerald-400">RUN</strong> ღილაკს.</li>
+            </ol>
+            <pre className="bg-[#080503] text-emerald-300 font-mono text-[10px] p-3 rounded-lg border border-[#281a10] overflow-x-auto max-h-80 select-all leading-relaxed">
+              {SUPABASE_SQL_SCHEMA}
+            </pre>
+          </div>
+        )}
+      </div>
 
       {/* Backup & Restore Data Section */}
       <div className="bg-wood-card rounded-xl p-5 border border-[#3d2b1f] space-y-4">
