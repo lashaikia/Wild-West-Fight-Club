@@ -26,7 +26,8 @@ export const Betting: React.FC = () => {
     placeBet, 
     deleteBet, 
     totalBetsAmount, 
-    totalCommissionAmount 
+    totalCommissionAmount,
+    isAdmin
   } = useApp();
 
   const [selectedFightId, setSelectedFightId] = useState<number>(1);
@@ -219,13 +220,15 @@ export const Betting: React.FC = () => {
           </div>
 
           {activeFight.status === 'scheduled' ? (
-            <button
-              onClick={() => handleOpenBetModal()}
-              className="flex items-center gap-2 bg-gradient-to-r from-emerald-700 to-emerald-900 hover:from-emerald-600 hover:to-emerald-800 text-white font-bold text-xs px-4 py-2.5 rounded-lg border border-emerald-500 shadow-lg transition"
-            >
-              <Plus className="w-4 h-4" />
-              <span>ახალი ფსონის დადება</span>
-            </button>
+            isAdmin ? (
+              <button
+                onClick={() => handleOpenBetModal()}
+                className="flex items-center gap-2 bg-gradient-to-r from-emerald-700 to-emerald-900 hover:from-emerald-600 hover:to-emerald-800 text-white font-bold text-xs px-4 py-2.5 rounded-lg border border-emerald-500 shadow-lg transition"
+              >
+                <Plus className="w-4 h-4" />
+                <span>ახალი ფსონის დადება</span>
+              </button>
+            ) : null
           ) : (
             <div className="flex items-center gap-2 text-xs font-bold text-rose-400 bg-rose-950/40 px-3 py-1.5 rounded-lg border border-rose-800">
               <Lock className="w-4 h-4" />
@@ -260,7 +263,7 @@ export const Betting: React.FC = () => {
               <span className="text-xl font-black text-emerald-400">${summary.totalA.toLocaleString()}</span>
             </div>
 
-            {activeFight.status === 'scheduled' && (
+            {isAdmin && activeFight.status === 'scheduled' && (
               <button
                 disabled={summary.status === 'critical' && summary.overloadedFighterId === fighterA?.id}
                 onClick={() => handleOpenBetModal(fighterA?.id)}
@@ -298,7 +301,7 @@ export const Betting: React.FC = () => {
               <span className="text-xl font-black text-emerald-400">${summary.totalB.toLocaleString()}</span>
             </div>
 
-            {activeFight.status === 'scheduled' && (
+            {isAdmin && activeFight.status === 'scheduled' && (
               <button
                 disabled={summary.status === 'critical' && summary.overloadedFighterId === fighterB?.id}
                 onClick={() => handleOpenBetModal(fighterB?.id)}
@@ -395,7 +398,7 @@ export const Betting: React.FC = () => {
                     <th className="py-2">ბეთორი</th>
                     <th className="py-2">არჩეული მებრძოლი</th>
                     <th className="py-2">თანხა ($)</th>
-                    <th className="py-2 text-right">მოქმედება</th>
+                    {isAdmin && <th className="py-2 text-right">მოქმედება</th>}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#23180f]">
@@ -409,15 +412,17 @@ export const Betting: React.FC = () => {
                           {pickedFighter ? `${pickedFighter.firstName} ${pickedFighter.lastName}` : 'Unknown'}
                         </td>
                         <td className="py-2.5 text-emerald-400 font-bold">${b.amount.toLocaleString()}</td>
-                        <td className="py-2.5 text-right">
-                          <button
-                            onClick={() => deleteBet(b.id)}
-                            className="p-1 hover:bg-rose-900/40 text-rose-400 rounded transition"
-                            title="წაშლა"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </td>
+                        {isAdmin && (
+                          <td className="py-2.5 text-right">
+                            <button
+                              onClick={() => deleteBet(b.id)}
+                              className="p-1 hover:bg-rose-900/40 text-rose-400 rounded transition"
+                              title="წაშლა"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </td>
+                        )}
                       </tr>
                     );
                   })}

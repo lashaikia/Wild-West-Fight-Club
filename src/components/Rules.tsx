@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 
 export const Rules: React.FC = () => {
-  const { state, addRule, updateRule, deleteRule } = useApp();
+  const { state, addRule, updateRule, deleteRule, isAdmin } = useApp();
 
   const [activeCategory, setActiveCategory] = useState<'all' | 'fight' | 'betting' | 'ranch'>('all');
 
@@ -172,13 +172,15 @@ export const Rules: React.FC = () => {
           </button>
 
           {/* Add Rule Button */}
-          <button
-            onClick={() => handleOpenAddModal('fight')}
-            className="flex items-center gap-1.5 bg-gradient-to-r from-[#8b0000] to-[#5a0000] hover:from-[#a00000] text-[#ffd700] font-bold px-3.5 py-2 rounded-lg border border-[#c59b27] shadow-lg transition"
-          >
-            <Plus className="w-4 h-4" />
-            <span>ახალი წესი</span>
-          </button>
+          {isAdmin && (
+            <button
+              onClick={() => handleOpenAddModal('fight')}
+              className="flex items-center gap-1.5 bg-gradient-to-r from-[#8b0000] to-[#5a0000] hover:from-[#a00000] text-[#ffd700] font-bold px-3.5 py-2 rounded-lg border border-[#c59b27] shadow-lg transition"
+            >
+              <Plus className="w-4 h-4" />
+              <span>ახალი წესი</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -235,12 +237,14 @@ export const Rules: React.FC = () => {
                 <Swords className="w-5 h-5 text-emerald-500" />
                 <span>ბრძოლის წესები</span>
               </h3>
-              <button
-                onClick={() => handleOpenAddModal('fight')}
-                className="text-xs text-[#c59b27] hover:text-[#ffd700] flex items-center gap-1 no-print"
-              >
-                <Plus className="w-3.5 h-3.5" /> + დამატება
-              </button>
+              {isAdmin && (
+                <button
+                  onClick={() => handleOpenAddModal('fight')}
+                  className="text-xs text-[#c59b27] hover:text-[#ffd700] flex items-center gap-1 no-print"
+                >
+                  <Plus className="w-3.5 h-3.5" /> + დამატება
+                </button>
+              )}
             </div>
 
             <div className="space-y-2">
@@ -252,14 +256,16 @@ export const Rules: React.FC = () => {
                     </span>
                     <p className="text-[#e5d8c5] print:text-black font-medium leading-relaxed">{r.text}</p>
                   </div>
-                  <div className="flex items-center gap-1 shrink-0 no-print">
-                    <button onClick={() => handleOpenEditModal(r)} className="p-1 hover:bg-[#3d2b1f] text-[#c59b27] rounded">
-                      <Edit2 className="w-3.5 h-3.5" />
-                    </button>
-                    <button onClick={() => deleteRule(r.id)} className="p-1 hover:bg-rose-900/40 text-rose-400 rounded">
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
+                  {isAdmin && (
+                    <div className="flex items-center gap-1 shrink-0 no-print">
+                      <button onClick={() => handleOpenEditModal(r)} className="p-1 hover:bg-[#3d2b1f] text-[#c59b27] rounded">
+                        <Edit2 className="w-3.5 h-3.5" />
+                      </button>
+                      <button onClick={() => deleteRule(r.id)} className="p-1 hover:bg-rose-900/40 text-rose-400 rounded">
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
@@ -274,12 +280,14 @@ export const Rules: React.FC = () => {
                 <CircleDollarSign className="w-5 h-5 text-[#ffd700]" />
                 <span>ფსონების წესები</span>
               </h3>
-              <button
-                onClick={() => handleOpenAddModal('betting')}
-                className="text-xs text-[#c59b27] hover:text-[#ffd700] flex items-center gap-1 no-print"
-              >
-                <Plus className="w-3.5 h-3.5" /> + დამატება
-              </button>
+              {isAdmin && (
+                <button
+                  onClick={() => handleOpenAddModal('betting')}
+                  className="text-xs text-[#c59b27] hover:text-[#ffd700] flex items-center gap-1 no-print"
+                >
+                  <Plus className="w-3.5 h-3.5" /> + დამატება
+                </button>
+              )}
             </div>
 
             <div className="space-y-2">
@@ -291,14 +299,16 @@ export const Rules: React.FC = () => {
                     </span>
                     <p className="text-[#e5d8c5] print:text-black font-medium leading-relaxed">{r.text}</p>
                   </div>
-                  <div className="flex items-center gap-1 shrink-0 no-print">
-                    <button onClick={() => handleOpenEditModal(r)} className="p-1 hover:bg-[#3d2b1f] text-[#c59b27] rounded">
-                      <Edit2 className="w-3.5 h-3.5" />
-                    </button>
-                    <button onClick={() => deleteRule(r.id)} className="p-1 hover:bg-rose-900/40 text-rose-400 rounded">
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
+                  {isAdmin && (
+                    <div className="flex items-center gap-1 shrink-0 no-print">
+                      <button onClick={() => handleOpenEditModal(r)} className="p-1 hover:bg-[#3d2b1f] text-[#c59b27] rounded">
+                        <Edit2 className="w-3.5 h-3.5" />
+                      </button>
+                      <button onClick={() => deleteRule(r.id)} className="p-1 hover:bg-rose-900/40 text-rose-400 rounded">
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
@@ -313,12 +323,14 @@ export const Rules: React.FC = () => {
                 <ShieldAlert className="w-5 h-5 text-amber-500" />
                 <span>რანჩოს ტერიტორიაზე შემოსვლის წესები</span>
               </h3>
-              <button
-                onClick={() => handleOpenAddModal('ranch')}
-                className="text-xs text-[#c59b27] hover:text-[#ffd700] flex items-center gap-1 no-print"
-              >
-                <Plus className="w-3.5 h-3.5" /> + დამატება
-              </button>
+              {isAdmin && (
+                <button
+                  onClick={() => handleOpenAddModal('ranch')}
+                  className="text-xs text-[#c59b27] hover:text-[#ffd700] flex items-center gap-1 no-print"
+                >
+                  <Plus className="w-3.5 h-3.5" /> + დამატება
+                </button>
+              )}
             </div>
 
             <div className="space-y-2">
@@ -330,14 +342,16 @@ export const Rules: React.FC = () => {
                     </span>
                     <p className="text-[#e5d8c5] print:text-black font-medium leading-relaxed">{r.text}</p>
                   </div>
-                  <div className="flex items-center gap-1 shrink-0 no-print">
-                    <button onClick={() => handleOpenEditModal(r)} className="p-1 hover:bg-[#3d2b1f] text-[#c59b27] rounded">
-                      <Edit2 className="w-3.5 h-3.5" />
-                    </button>
-                    <button onClick={() => deleteRule(r.id)} className="p-1 hover:bg-rose-900/40 text-rose-400 rounded">
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
+                  {isAdmin && (
+                    <div className="flex items-center gap-1 shrink-0 no-print">
+                      <button onClick={() => handleOpenEditModal(r)} className="p-1 hover:bg-[#3d2b1f] text-[#c59b27] rounded">
+                        <Edit2 className="w-3.5 h-3.5" />
+                      </button>
+                      <button onClick={() => deleteRule(r.id)} className="p-1 hover:bg-rose-900/40 text-rose-400 rounded">
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  )}
                 </div>
               ))}
             </div>

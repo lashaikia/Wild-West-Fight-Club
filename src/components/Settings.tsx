@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 
 export const Settings: React.FC = () => {
-  const { state, updateSettings, exportDataJSON, importDataJSON, resetToDefaultData } = useApp();
+  const { state, updateSettings, exportDataJSON, importDataJSON, resetToDefaultData, isAdmin } = useApp();
 
   const [eventName, setEventName] = useState(state.settings.eventName);
   const [eventDate, setEventDate] = useState(state.eventDate);
@@ -110,9 +110,10 @@ export const Settings: React.FC = () => {
               <label className="block text-[#c59b27] font-bold mb-1">ღონისძიების დასახელება</label>
               <input
                 type="text"
+                disabled={!isAdmin}
                 value={eventName}
                 onChange={(e) => setEventName(e.target.value)}
-                className="w-full bg-[#110c08] border border-[#5a3e2b] rounded-lg p-2.5 text-[#e5d8c5] focus:outline-none focus:border-[#c59b27]"
+                className="w-full bg-[#110c08] border border-[#5a3e2b] rounded-lg p-2.5 text-[#e5d8c5] focus:outline-none focus:border-[#c59b27] disabled:opacity-60 disabled:cursor-not-allowed"
               />
             </div>
 
@@ -120,9 +121,10 @@ export const Settings: React.FC = () => {
               <label className="block text-[#c59b27] font-bold mb-1">ღონისძიების თარიღი</label>
               <input
                 type="date"
+                disabled={!isAdmin}
                 value={eventDate}
                 onChange={(e) => setEventDate(e.target.value)}
-                className="w-full bg-[#110c08] border border-[#5a3e2b] rounded-lg p-2.5 text-[#e5d8c5] focus:outline-none focus:border-[#c59b27]"
+                className="w-full bg-[#110c08] border border-[#5a3e2b] rounded-lg p-2.5 text-[#e5d8c5] focus:outline-none focus:border-[#c59b27] disabled:opacity-60 disabled:cursor-not-allowed"
               />
             </div>
           </div>
@@ -140,9 +142,10 @@ export const Settings: React.FC = () => {
               <label className="block text-[#c59b27] font-bold mb-1">მინიმალური ფსონი ($)</label>
               <input
                 type="number"
+                disabled={!isAdmin}
                 value={minBet}
                 onChange={(e) => setMinBet(Number(e.target.value))}
-                className="w-full bg-[#110c08] border border-[#5a3e2b] rounded-lg p-2.5 text-[#e5d8c5] font-bold focus:outline-none focus:border-[#c59b27]"
+                className="w-full bg-[#110c08] border border-[#5a3e2b] rounded-lg p-2.5 text-[#e5d8c5] font-bold focus:outline-none focus:border-[#c59b27] disabled:opacity-60 disabled:cursor-not-allowed"
               />
             </div>
 
@@ -150,9 +153,10 @@ export const Settings: React.FC = () => {
               <label className="block text-[#c59b27] font-bold mb-1">ორგანიზატორის საკომისიო (%)</label>
               <input
                 type="number"
+                disabled={!isAdmin}
                 value={commissionPercent}
                 onChange={(e) => setCommissionPercent(Number(e.target.value))}
-                className="w-full bg-[#110c08] border border-[#5a3e2b] rounded-lg p-2.5 text-[#e5d8c5] font-bold focus:outline-none focus:border-[#c59b27]"
+                className="w-full bg-[#110c08] border border-[#5a3e2b] rounded-lg p-2.5 text-[#e5d8c5] font-bold focus:outline-none focus:border-[#c59b27] disabled:opacity-60 disabled:cursor-not-allowed"
               />
             </div>
 
@@ -161,9 +165,10 @@ export const Settings: React.FC = () => {
               <input
                 type="number"
                 step="0.1"
+                disabled={!isAdmin}
                 value={warningRatio}
                 onChange={(e) => setWarningRatio(Number(e.target.value))}
-                className="w-full bg-[#110c08] border border-[#5a3e2b] rounded-lg p-2.5 text-amber-300 font-bold focus:outline-none focus:border-amber-500"
+                className="w-full bg-[#110c08] border border-[#5a3e2b] rounded-lg p-2.5 text-amber-300 font-bold focus:outline-none focus:border-amber-500 disabled:opacity-60 disabled:cursor-not-allowed"
               />
               <span className="text-[10px] text-[#8b6d3a] mt-0.5 block">ნაგულისხმევი: 2.0</span>
             </div>
@@ -173,9 +178,10 @@ export const Settings: React.FC = () => {
               <input
                 type="number"
                 step="0.1"
+                disabled={!isAdmin}
                 value={criticalRatio}
                 onChange={(e) => setCriticalRatio(Number(e.target.value))}
-                className="w-full bg-[#110c08] border border-[#5a3e2b] rounded-lg p-2.5 text-rose-400 font-bold focus:outline-none focus:border-rose-500"
+                className="w-full bg-[#110c08] border border-[#5a3e2b] rounded-lg p-2.5 text-rose-400 font-bold focus:outline-none focus:border-rose-500 disabled:opacity-60 disabled:cursor-not-allowed"
               />
               <span className="text-[10px] text-[#8b6d3a] mt-0.5 block">ნაგულისხმევი: 3.0</span>
             </div>
@@ -194,9 +200,10 @@ export const Settings: React.FC = () => {
               <label className="block text-[#c59b27] font-bold mb-1">მაქსიმალური ტევადობა (კაცი)</label>
               <input
                 type="number"
+                disabled={!isAdmin}
                 value={maxVisitorsCapacity}
                 onChange={(e) => setMaxVisitorsCapacity(Number(e.target.value))}
-                className="w-full bg-[#110c08] border border-[#5a3e2b] rounded-lg p-2.5 text-rose-400 font-bold focus:outline-none focus:border-[#c59b27]"
+                className="w-full bg-[#110c08] border border-[#5a3e2b] rounded-lg p-2.5 text-rose-400 font-bold focus:outline-none focus:border-[#c59b27] disabled:opacity-60 disabled:cursor-not-allowed"
               />
               <span className="text-[10px] text-[#8b6d3a] mt-0.5 block">ზღვარი: 45 ადამიანი</span>
             </div>
@@ -205,9 +212,10 @@ export const Settings: React.FC = () => {
               <label className="block text-[#c59b27] font-bold mb-1">მიზნობრივი ტევადობა (კაცი)</label>
               <input
                 type="number"
+                disabled={!isAdmin}
                 value={targetVisitorsCapacity}
                 onChange={(e) => setTargetVisitorsCapacity(Number(e.target.value))}
-                className="w-full bg-[#110c08] border border-[#5a3e2b] rounded-lg p-2.5 text-emerald-400 font-bold focus:outline-none focus:border-[#c59b27]"
+                className="w-full bg-[#110c08] border border-[#5a3e2b] rounded-lg p-2.5 text-emerald-400 font-bold focus:outline-none focus:border-[#c59b27] disabled:opacity-60 disabled:cursor-not-allowed"
               />
               <span className="text-[10px] text-[#8b6d3a] mt-0.5 block">რეკომენდებული: 35</span>
             </div>
@@ -216,9 +224,10 @@ export const Settings: React.FC = () => {
               <label className="block text-[#c59b27] font-bold mb-1">VIP სტუმრების ლიმიტი</label>
               <input
                 type="number"
+                disabled={!isAdmin}
                 value={maxVipGuests}
                 onChange={(e) => setMaxVipGuests(Number(e.target.value))}
-                className="w-full bg-[#110c08] border border-[#5a3e2b] rounded-lg p-2.5 text-[#ffd700] font-bold focus:outline-none focus:border-[#c59b27]"
+                className="w-full bg-[#110c08] border border-[#5a3e2b] rounded-lg p-2.5 text-[#ffd700] font-bold focus:outline-none focus:border-[#c59b27] disabled:opacity-60 disabled:cursor-not-allowed"
               />
               <span className="text-[10px] text-[#8b6d3a] mt-0.5 block">მაქს. 5 VIP</span>
             </div>
@@ -227,22 +236,25 @@ export const Settings: React.FC = () => {
               <label className="block text-[#c59b27] font-bold mb-1">ორგანიზატორი ოჯახის წევრები</label>
               <input
                 type="number"
+                disabled={!isAdmin}
                 value={maxOrganizerFamily}
                 onChange={(e) => setMaxOrganizerFamily(Number(e.target.value))}
-                className="w-full bg-[#110c08] border border-[#5a3e2b] rounded-lg p-2.5 text-amber-400 font-bold focus:outline-none focus:border-[#c59b27]"
+                className="w-full bg-[#110c08] border border-[#5a3e2b] rounded-lg p-2.5 text-amber-400 font-bold focus:outline-none focus:border-[#c59b27] disabled:opacity-60 disabled:cursor-not-allowed"
               />
               <span className="text-[10px] text-[#8b6d3a] mt-0.5 block">მაქს. 10 კაცი</span>
             </div>
           </div>
         </div>
 
-        <button
-          type="submit"
-          className="w-full md:w-auto px-6 py-3 bg-gradient-to-r from-[#8b0000] to-[#5a0000] text-[#ffd700] font-bold text-sm rounded-xl border border-[#c59b27] shadow-xl hover:brightness-110 transition flex items-center justify-center gap-2"
-        >
-          <Save className="w-4 h-4" />
-          <span>პარამეტრების შენახვა</span>
-        </button>
+        {isAdmin && (
+          <button
+            type="submit"
+            className="w-full md:w-auto px-6 py-3 bg-gradient-to-r from-[#8b0000] to-[#5a0000] text-[#ffd700] font-bold text-sm rounded-xl border border-[#c59b27] shadow-xl hover:brightness-110 transition flex items-center justify-center gap-2"
+          >
+            <Save className="w-4 h-4" />
+            <span>პარამეტრების შენახვა</span>
+          </button>
+        )}
       </form>
 
       {/* Backup & Restore Data Section */}
@@ -274,37 +286,41 @@ export const Settings: React.FC = () => {
             <span>მონაცემების ჩამოტვირთვა (JSON Backup)</span>
           </button>
 
-          {/* Upload JSON */}
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            className="flex items-center gap-2 bg-[#281c13] hover:bg-[#3d2b1f] text-emerald-400 px-4 py-2.5 rounded-lg border border-emerald-600 font-bold text-xs transition"
-          >
-            <Upload className="w-4 h-4" />
-            <span>მონაცემების ატვირთვა (JSON Restore)</span>
-          </button>
+          {isAdmin && (
+            <>
+              {/* Upload JSON */}
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="flex items-center gap-2 bg-[#281c13] hover:bg-[#3d2b1f] text-emerald-400 px-4 py-2.5 rounded-lg border border-emerald-600 font-bold text-xs transition"
+              >
+                <Upload className="w-4 h-4" />
+                <span>მონაცემების ატვირთვა (JSON Restore)</span>
+              </button>
 
-          <input
-            type="file"
-            ref={fileInputRef}
-            onChange={handleFileUpload}
-            accept=".json"
-            className="hidden"
-          />
+              <input
+                type="file"
+                ref={fileInputRef}
+                onChange={handleFileUpload}
+                accept=".json"
+                className="hidden"
+              />
 
-          {/* Reset */}
-          <button
-            type="button"
-            onClick={() => {
-              if (window.confirm('ნამდვილად გსურთ საწყისი მონაცემების აღდგენა?')) {
-                resetToDefaultData();
-              }
-            }}
-            className="flex items-center gap-2 bg-[#281c13] hover:bg-rose-900/50 text-rose-400 px-4 py-2.5 rounded-lg border border-rose-800 font-bold text-xs transition ml-auto"
-          >
-            <RefreshCw className="w-4 h-4" />
-            <span>საწყისი მონაცემები</span>
-          </button>
+              {/* Reset */}
+              <button
+                type="button"
+                onClick={() => {
+                  if (window.confirm('ნამდვილად გსურთ საწყისი მონაცემების აღდგენა?')) {
+                    resetToDefaultData();
+                  }
+                }}
+                className="flex items-center gap-2 bg-[#281c13] hover:bg-rose-900/50 text-rose-400 px-4 py-2.5 rounded-lg border border-rose-800 font-bold text-xs transition ml-auto"
+              >
+                <RefreshCw className="w-4 h-4" />
+                <span>საწყისი მონაცემები</span>
+              </button>
+            </>
+          )}
         </div>
       </div>
 

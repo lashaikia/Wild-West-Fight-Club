@@ -112,7 +112,7 @@ export const FightCard: React.FC = () => {
                   </span>
 
                   {/* Toggle Status Buttons */}
-                  {fight.status !== 'finished' && (
+                  {isAdmin && fight.status !== 'finished' && (
                     <button
                       onClick={() => updateFightStatus(fight.id, fight.status === 'scheduled' ? 'locked' : 'scheduled')}
                       className={`p-1.5 rounded border transition ${
@@ -142,7 +142,7 @@ export const FightCard: React.FC = () => {
 
                     <div className="flex-1 min-w-0">
                       <label className="text-[10px] text-[#a08a70] uppercase font-bold block mb-0.5">მებრძოლი A</label>
-                      {fight.status === 'scheduled' ? (
+                      {isAdmin && fight.status === 'scheduled' ? (
                         <select
                           value={fight.fighterAId}
                           onChange={(e) => updateFightPair(fight.id, e.target.value, fight.fighterBId)}
@@ -183,7 +183,7 @@ export const FightCard: React.FC = () => {
                   <div className="flex items-center gap-3">
                     <div className="flex-1 min-w-0 text-right">
                       <label className="text-[10px] text-[#a08a70] uppercase font-bold block mb-0.5">მებრძოლი B</label>
-                      {fight.status === 'scheduled' ? (
+                      {isAdmin && fight.status === 'scheduled' ? (
                         <select
                           value={fight.fighterBId}
                           onChange={(e) => updateFightPair(fight.id, fight.fighterAId, e.target.value)}
@@ -242,13 +242,15 @@ export const FightCard: React.FC = () => {
                       <span>ფსონის დადება / დეტალები &rarr;</span>
                     </button>
 
-                    <button
-                      onClick={() => handleOpenDeclareWinner(fight)}
-                      className="bg-gradient-to-r from-emerald-800 to-emerald-950 hover:from-emerald-700 hover:to-emerald-900 text-emerald-100 font-bold text-xs px-4 py-2 rounded-lg border border-emerald-600 shadow-md transition flex items-center gap-1.5"
-                    >
-                      <Trophy className="w-4 h-4 text-[#ffd700]" />
-                      <span>გამარჯვებულის გამოცხადება</span>
-                    </button>
+                    {isAdmin && (
+                      <button
+                        onClick={() => handleOpenDeclareWinner(fight)}
+                        className="bg-gradient-to-r from-emerald-800 to-emerald-950 hover:from-emerald-700 hover:to-emerald-900 text-emerald-100 font-bold text-xs px-4 py-2 rounded-lg border border-emerald-600 shadow-md transition flex items-center gap-1.5"
+                      >
+                        <Trophy className="w-4 h-4 text-[#ffd700]" />
+                        <span>გამარჯვებულის გამოცხადება</span>
+                      </button>
+                    )}
                   </div>
                 )}
               </div>

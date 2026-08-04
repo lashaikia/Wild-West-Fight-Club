@@ -25,7 +25,8 @@ export const Visitors: React.FC = () => {
     deleteVisitor, 
     toggleVisitorCheckIn, 
     totalVisitorsCount, 
-    territoryOverflowAlert 
+    territoryOverflowAlert,
+    isAdmin
   } = useApp();
 
   const [searchTerm, setSearchTerm] = useState('');
@@ -118,13 +119,15 @@ export const Visitors: React.FC = () => {
           </p>
         </div>
 
-        <button
-          onClick={handleOpenAddModal}
-          className="flex items-center gap-2 bg-gradient-to-r from-[#8b0000] to-[#5a0000] hover:from-[#a00000] hover:to-[#6a0000] text-[#ffd700] font-bold text-xs px-4 py-2.5 rounded-lg border border-[#c59b27] shadow-lg transition"
-        >
-          <UserPlus className="w-4 h-4" />
-          <span>ახალი სტუმრის რეგისტრაცია</span>
-        </button>
+        {isAdmin && (
+          <button
+            onClick={handleOpenAddModal}
+            className="flex items-center gap-2 bg-gradient-to-r from-[#8b0000] to-[#5a0000] hover:from-[#a00000] hover:to-[#6a0000] text-[#ffd700] font-bold text-xs px-4 py-2.5 rounded-lg border border-[#c59b27] shadow-lg transition"
+          >
+            <UserPlus className="w-4 h-4" />
+            <span>ახალი სტუმრის რეგისტრაცია</span>
+          </button>
+        )}
       </div>
 
       {/* OVERFLOW WARNING ALERT BANNER */}
@@ -244,7 +247,7 @@ export const Visitors: React.FC = () => {
                 <th className="py-2.5 px-3">კატეგორია</th>
                 <th className="py-2.5 px-3">მიწვევა / ოჯახი</th>
                 <th className="py-2.5 px-3">სტატუსი ტერიტორიაზე</th>
-                <th className="py-2.5 px-3 text-right">მოქმედება</th>
+                {isAdmin && <th className="py-2.5 px-3 text-right">მოქმედება</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-[#23180f]">
@@ -282,37 +285,52 @@ export const Visitors: React.FC = () => {
                     </td>
 
                     <td className="py-3 px-3">
-                      <button
-                        onClick={() => toggleVisitorCheckIn(v.id)}
-                        className={`text-[10px] font-bold px-2.5 py-1 rounded border transition flex items-center gap-1 ${
-                          v.checkedIn
-                            ? 'bg-emerald-950 text-emerald-400 border-emerald-700'
-                            : 'bg-rose-950/40 text-rose-400 border-rose-800'
-                        }`}
-                      >
-                        {v.checkedIn ? <CheckCircle2 className="w-3 h-3" /> : <XCircle className="w-3 h-3" />}
-                        <span>{v.checkedIn ? 'ტერიტორიაზეა' : 'არ გამოცხადებულა'}</span>
-                      </button>
+                      {isAdmin ? (
+                        <button
+                          onClick={() => toggleVisitorCheckIn(v.id)}
+                          className={`text-[10px] font-bold px-2.5 py-1 rounded border transition flex items-center gap-1 ${
+                            v.checkedIn
+                              ? 'bg-emerald-950 text-emerald-400 border-emerald-700'
+                              : 'bg-rose-950/40 text-rose-400 border-rose-800'
+                          }`}
+                        >
+                          {v.checkedIn ? <CheckCircle2 className="w-3 h-3" /> : <XCircle className="w-3 h-3" />}
+                          <span>{v.checkedIn ? 'ტერიტორიაზეა' : 'არ გამოცხადებულა'}</span>
+                        </button>
+                      ) : (
+                        <span
+                          className={`text-[10px] font-bold px-2.5 py-1 rounded border inline-flex items-center gap-1 ${
+                            v.checkedIn
+                              ? 'bg-emerald-950 text-emerald-400 border-emerald-700'
+                              : 'bg-rose-950/40 text-rose-400 border-rose-800'
+                          }`}
+                        >
+                          {v.checkedIn ? <CheckCircle2 className="w-3 h-3" /> : <XCircle className="w-3 h-3" />}
+                          <span>{v.checkedIn ? 'ტერიტორიაზეა' : 'არ გამოცხადებულა'}</span>
+                        </span>
+                      )}
                     </td>
 
-                    <td className="py-3 px-3 text-right">
-                      <div className="flex items-center justify-end gap-1">
-                        <button
-                          onClick={() => handleOpenEditModal(v)}
-                          className="p-1 hover:bg-[#3d2b1f] text-[#c59b27] rounded transition"
-                          title="რედაქტირება"
-                        >
-                          <Edit2 className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          onClick={() => deleteVisitor(v.id)}
-                          className="p-1 hover:bg-rose-900/40 text-rose-400 rounded transition"
-                          title="წაშლა"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </td>
+                    {isAdmin && (
+                      <td className="py-3 px-3 text-right">
+                        <div className="flex items-center justify-end gap-1">
+                          <button
+                            onClick={() => handleOpenEditModal(v)}
+                            className="p-1 hover:bg-[#3d2b1f] text-[#c59b27] rounded transition"
+                            title="რედაქტირება"
+                          >
+                            <Edit2 className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            onClick={() => deleteVisitor(v.id)}
+                            className="p-1 hover:bg-rose-900/40 text-rose-400 rounded transition"
+                            title="წაშლა"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    )}
                   </tr>
                 );
               })}
