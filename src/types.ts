@@ -101,3 +101,43 @@ export interface AppDataState {
   rules: RuleItem[];
   settings: AppSettings;
 }
+
+// --- New Event-based Architecture Types ---
+
+export type EventStatus = 'draft' | 'scheduled' | 'live' | 'finished' | 'archived';
+
+export interface Event {
+  id: string;
+  name: string;
+  date: string;
+  status: EventStatus;
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface EventFighter {
+  id: string;
+  eventId: string;
+  fighterId: string;
+  createdAt: string;
+}
+
+export interface EventVisitor {
+  id: string;
+  eventId: string;
+  visitorId: string;
+  createdAt: string;
+}
+
+export interface EventMatch {
+  id: string;
+  eventId: string;
+  fighterAId?: string | null;
+  fighterBId?: string | null;
+  winnerId?: string | null;
+  winType?: string;
+  notes?: string;
+  finishedAt?: string;
+}
+

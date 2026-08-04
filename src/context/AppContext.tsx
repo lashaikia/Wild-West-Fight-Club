@@ -9,7 +9,8 @@ import {
   AppSettings, 
   ActiveTab, 
   WinType,
-  FightStatus
+  FightStatus,
+  Event
 } from '../types';
 import { getInitialData, defaultSettings } from '../data/initialData';
 import { sounds } from '../components/SoundEffects';
@@ -63,6 +64,13 @@ interface AppContextType {
   updateRule: (id: string, text: string) => void;
   deleteRule: (id: string) => void;
 
+  // Event actions & state
+  events: Event[];
+  createEvent: (event: Event) => void;
+  updateEvent: (event: Event) => void;
+  deleteEvent: (eventId: string) => void;
+  getEventById: (eventId: string) => Event | undefined;
+
   // Settings & System
   updateSettings: (newSettings: Partial<AppSettings>) => void;
   exportDataJSON: () => void;
@@ -86,6 +94,7 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [activeTab, setActiveTab] = useState<ActiveTab>('dashboard');
   const [state, setState] = useState<AppDataState>(() => getInitialData());
+  const [events, setEvents] = useState<Event[]>([]);
   const [isAdmin, setIsAdmin] = useState<boolean>(false);
 
   useEffect(() => {
@@ -693,6 +702,23 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     playSfx('bell');
   };
 
+  // --- Event Actions ---
+  const createEvent = (newEvent: Event) => {
+    setEvents((prev) => [...prev, newEvent]);
+  };
+
+  const updateEvent = (updatedEvent: Event) => {
+    setEvents((prev) => prev.map((evt) => (evt.id === updatedEvent.id ? updatedEvent : evt)));
+  };
+
+  const deleteEvent = (eventId: string) => {
+    setEvents((prev) => prev.filter((evt) => evt.id !== eventId));
+  };
+
+  const getEventById = (eventId: string): Event | undefined => {
+    return events.find((evt) => evt.id === eventId);
+  };
+
   // --- Computed Global Metrics ---
   const totalBetsAmount = state.bets.reduce((sum, b) => sum + b.amount, 0);
   const totalCommissionAmount = (totalBetsAmount * state.settings.commissionPercent) / 100;
@@ -736,6 +762,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         addRule,
         updateRule,
         deleteRule,
+        events,
+        createEvent,
+        updateEvent,
+        deleteEvent,
+        getEventById,
         updateSettings,
         exportDataJSON,
         importDataJSON,
